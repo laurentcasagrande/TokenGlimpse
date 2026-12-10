@@ -7,17 +7,57 @@ model_id = "Qwen/Qwen3-0.6B-Base"
 device = "cuda" if torch.cuda.is_available() else "cpu"
 print(f"Using device: {device}")
 
-tokenizer = AutoTokenizer.from_pretrained(model_id)
-model = AutoModelForCausalLM.from_pretrained(model_id)
-model = model.to(device).eval()
+
+model = None
+tokenizer = None
+current_model_id = None
+
+
+def load_model(model_id):
+    global model, tokenizer, current_model_id
+
+    # Reuse the model if it is already loaded
+    if current_model_id == model_id:
+        return
+
+    # Release the previous model
+    if model is not None:
+        model = None
+        tokenizer = None
+        current_model_id = None
+
+        if device == "cuda":
+            torch.cuda.empty_cache()
+
+    # Load the requested model
+    print(f"Loading {model_id} on {device}")
+
+    tokenizer = AutoTokenizer.from_pretrained(model_id)
+    model = AutoModelForCausalLM.from_pretrained(model_id)
+    model = model.to(device).eval()
+
+    current_model_id = model_id
+    print("loaded model")
 
 @torch.inference_mode()
-def text_surprisal(text):
+def text_surprisal(text, model_id):
+
+    load_model(model_id)
+
     tokens = tokenizer.encode(text, add_special_tokens=False)
 
-    # Add a start-of-text context token so that the model can also assign a probability to the first token
+    # Avoid division by zero
+    if len(tokens) < 2:
+        return {
+            "text": text,
+            "tokens": len(tokens),
+            "total_surprisal": 0.0,
+            "surprisal_per_token": 0.0,
+        }
+
+    # Use tokens 1+ only (skip token 0) because first token would influence too much (rare first word + short sentences win)
     input_ids = torch.tensor(
-        [[tokenizer.eos_token_id] + tokens],
+        [tokens],
         dtype=torch.long,
         device=device,
     )
@@ -40,7 +80,7 @@ def text_surprisal(text):
         "text": text,
         "tokens": len(tokens),
         "total_surprisal": surprisal_bits.sum().item(),
-        "surprisal_per_token": surprisal_bits.mean().item(),
+        "surprisal_per_token": surprisal_bits.sum().item() / (len(tokens)-1),
     }
 
 
