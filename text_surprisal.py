@@ -61,15 +61,15 @@ def text_surprisal(text, model_id):
             "surprisal_per_token": 0.0,
         }
 
-    # Use tokens 1+ only (skip token 0) because first token would influence too much (rare first word + short sentences win)
+    # Add a special context token so that the model can also assign a probability to the first token
     input_ids = torch.tensor(
-        [tokens],
+        [[tokenizer.eos_token_id] +tokens],
         dtype=torch.long,
         device=device,
     )
 
-    # Get the logits for all tokens except the last one
-    logits = model(input_ids, use_cache=False).logits[0, :-1]
+    # Get the logits for all tokens
+    logits = model(input_ids, use_cache=False).logits[0, 1:]
 
     # Convert logits to log probabilities using softmax
     log_probs = torch.log_softmax(logits.float(), dim=-1)
