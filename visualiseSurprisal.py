@@ -2,7 +2,52 @@
 
 import streamlit as st
 import streamlit.components.v2 as components
-from time import sleep
+
+st.set_page_config(page_title="Text analyser", layout="wide")
+
+st.html("""
+    <style>
+        @font-face {
+            font-family: "Crimson";
+            src: url("https://casagrande.de/fonts/crimson-roman-webfont.woff2") format("woff2");
+            font-weight: 400;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        :root {
+            --bg-color: light-dark(rgb(246, 244, 239), rgb(24, 26, 27));
+            --default-text: light-dark(rgb(45, 43, 39), rgb(230, 227, 220));
+            --faded-text: light-dark(rgb(115, 112, 104), rgb(170, 167, 159));
+            --navbar-rule: light-dark(rgb(210, 207, 199), rgb(56, 59, 61));
+            --card-border: light-dark(rgb(207, 203, 194), rgb(69, 72, 74));
+            --fig-bg: light-dark(rgb(218, 214, 205), rgb(39, 41, 42));
+            --link-color: light-dark(rgb(55, 105, 165), rgb(126, 177, 229));
+            --link-hover: light-dark(rgb(42, 82, 128), rgb(158, 193, 219));
+            --card-header: light-dark(rgb(230, 230, 230), rgb(39, 41, 42));
+        }
+        
+        body, main, header {
+            background: var(--bg-color) !important;
+            color: var(--default-text);
+        }
+
+        main > div:has(.st-key-page) { padding-inline: 0; }
+        .st-key-page {
+            width: 90%; max-width: 900px; margin: 0 auto 4em;
+        }
+        
+        main h1 {
+            font-family: "Crimson", Georgia, serif !important;
+            font-size: clamp(2.3rem, 6vw, 3rem) !important;
+            font-weight: 400 !important;
+            text-align: center;
+            color: var(--default-text);
+            padding-bottom: 24px;
+            margin-bottom: 20px;
+        }
+    </style>
+""")
 
 
 def toData(text):
@@ -14,36 +59,160 @@ def toData(text):
 
 def analyse():
     request = st.session_state["editor"]["analyse"]
-    texts, values = toData(request["text"])
-    st.session_state.result = dict(id=request["id"], texts=texts, values=values)
+    texts, values = toData(request)
+    st.session_state.result = dict(texts=texts, values=values)
 
 
-st.title("Text analyser")
+page = st.container(key="page")
+page.title("Text analyser")
 
 editor = components.component(
     "text_analyser",
 
-    html="""<textarea id="text" rows="7"></textarea>
-        <button class="analyse" disabled>Analyse</button>
+    html="""
+        <div class="analyser">
+
+            <textarea id="text" rows="7" placeholder="Type or paste a passage here…"></textarea>
+            
+            <div class="controls">
+                <button class="analyse" disabled>Analyse</button>
+
+                <div class="legend">
+                    <div class="legend-gradient"></div>
+                    <div class="legend-labels">
+                        <span>Lowest value</span>
+                        <span>Highest value</span>
+                    </div>
+                </div>
+            </div>
+            
+            <p id="hint">Click a highlighted word to see its value. Editing clears the highlights.</p>
+
         <div class="result"></div>
+
+        </div>
         """,
 
     css="""
+        .analyser {
+            font: 1.2em "Crimson", Georgia, serif;
+            color: var(--default-text);
+        }
+
+        label { display: block; margin-bottom: 10px; font-size: 1.2em; }
+
         textarea {
-            width: 90%; margin: 0 0 calc(1em + 10px); padding: 0px;
-            font: inherit; color: inherit; resize: vertical;
-            background: var(--st-secondary-background-color);
-            border: 1px solid #888; border-radius: 6px;
+            box-sizing: border-box; 
+            width: 100%; 
+            margin-bottom: 18px; 
+            padding: 16px 18px;
+            font: inherit; 
+            color: inherit; 
+            resize: vertical;
+            background: var(--fig-bg);
+            border: 1px solid var(--card-border); 
+            border-radius: 2px;
         }
-        .analyse { padding: 0px; cursor: pointer; }
-        .result { margin-top: 24px; white-space: pre-wrap; line-height: 2; overflow-wrap: anywhere; }
-        .token { position: relative; color: black; border-radius: 3px; cursor: pointer; }
-        .token:focus::after {
+
+        textarea::placeholder { color: var(--faded-text); opacity: 1; }
+
+        .controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+        }
+
+        .legend {
+            width: 300px;
+            max-width: 50%;
+        }
+
+        .legend-gradient {
+            height: 12px;
+            border-radius: 4px;
+            background: linear-gradient(
+                to right,
+                light-dark(hsl(120 45% 84%), hsl(120 45% 26%)),
+                light-dark(hsl(60 45% 84%), hsl(60 45% 26%)),
+                light-dark(hsl(0 45% 84%), hsl(0 45% 26%))
+            );
+        }
+
+        .legend-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 4px;
+            font-size: 12px;
+            opacity: 0.7;
+        }
+
+        .analyse {
+            min-height: 44px; 
+            padding: 7px 28px; 
+            font: inherit;
+            color: var(--default-text); 
+            background: var(--navbar-rule);
+            border: 1px solid var(--card-border); 
+            border-radius: 10px; cursor: pointer;
+        }
+
+        .analyse:hover:enabled { 
+        background: var(--card-header); 
+        text-decoration: underline; 
+        }
+        
+        .analyse:disabled { 
+        color: var(--faded-text); 
+        border-color: var(--card-border); 
+        cursor: default; 
+        }
+
+        #hint { 
+        # margin: 14px 0 0; 
+        # color: var(--faded-text); 
+        # font-size: .85em; 
+        }
+        
+        .result { 
+        margin-top: 28px; 
+        white-space: pre-wrap; 
+        line-height: 1.8; 
+        overflow-wrap: anywhere; 
+        }
+
+        .result:not(:empty) { 
+        border-top: 1px solid var(--navbar-rule); 
+        padding-top: 28px; 
+        }
+
+        .token {
+            position: relative; 
+            color: var(--default-text); 
+            border-radius: 2px; 
+            cursor: pointer;
+            background: light-dark(hsl(var(--token-hue) 45% 84%), hsl(var(--token-hue) 45% 26%));
+        }
+
+        .token.selected::after {
             content: "value: " attr(data-value);
-            position: absolute; bottom: 100%; left: 0; z-index: 1;
-            padding: 0px; background: #222; color: white;
-            border-radius: 4px; white-space: nowrap; font-size: 14px;
+            position: absolute; 
+            bottom: 100%; left: 0; 
+            z-index: 1;
+            padding: 5px 10px; 
+            background: var(--default-text); 
+            color: var(--bg-color);
+            border-radius: 2px; 
+            white-space: nowrap; 
+            font-size: 16px;
         }
+
+        .token:last-child.selected::after {
+        left: auto; 
+        right: 0; 
+        }
+
+
     """,
     
     js="""
@@ -52,49 +221,54 @@ editor = components.component(
             const button = parentElement.querySelector('.analyse');
             const result = parentElement.querySelector('.result');
 
+            button.disabled = !input.value.trim();
+
             input.oninput = () => {
-                result.replaceChildren();
-                input.dataset.pending = '';
+                result.innerHTML = '';
                 button.disabled = !input.value.trim();
             };
 
             button.onclick = () => {
-                result.replaceChildren();
-                input.dataset.pending = crypto.randomUUID();
-                button.disabled = true;
-                setTriggerValue('analyse', {
-                    id: input.dataset.pending, text: input.value
-                });
+                result.innerHTML = '';
+                setTriggerValue('analyse', input.value);
             };
 
-            // Ignore results if the text was edited while Python was running.
-            if (data && data.id === input.dataset.pending) {
-                input.dataset.pending = '';
-                button.disabled = false;
-                const low = Math.min(...data.values);
-                const high = Math.max(...data.values);
-                data.texts.forEach((text, i) => {
-                    const token = document.createElement('span');
-                    const ratio = (data.values[i] - low) / (high - low || 1);
-                    token.className = 'token';
-                    token.tabIndex = 0;
-                    token.setAttribute('role', 'button');
-                    token.textContent = text;
-                    token.dataset.value = data.values[i];
-                    token.style.background = `hsl(${120 * (1 - ratio)} 75% 80%)`;
-                    token.onclick = () => token.focus();
-                    token.onkeydown = event => {
-                        if (event.key === 'Escape') token.blur();
-                    };
-                    result.appendChild(token);
-                });
-            }
+            if (!data) return; 
+
+            const { texts, values } = data;
+
+            const low = Math.min(...values);
+            const high = Math.max(...values);
+
+            result.innerHTML = '';
+
+            texts.forEach((text, i) => {
+                const token = document.createElement('span');
+                const value = values[i];
+
+                const ratio = high === low ? 0.5 : (value - low) / (high - low);
+
+                token.className = 'token';
+                token.textContent = text;
+                token.dataset.value = value;
+                token.style.setProperty('--token-hue', 120 * (1 - ratio));
+
+                token.onclick = () => {
+                    const selected = result.querySelector('.selected');
+                    if (selected) selected.classList.remove('selected');
+                    if (selected !== token) token.classList.add('selected');
+                };
+
+                result.appendChild(token);
+            });
         }
+
     """,
 )
 
-editor(
-    key="editor",
-    data=st.session_state.get("result"),
-    on_analyse_change=analyse,
-)
+with page:
+    editor(
+        key="editor",
+        data=st.session_state.get("result"),
+        on_analyse_change=analyse,
+    )
