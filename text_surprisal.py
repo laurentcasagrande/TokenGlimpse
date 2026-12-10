@@ -46,6 +46,12 @@ def text_surprisal(text, model_id):
 
     tokens = tokenizer.encode(text, add_special_tokens=False)
 
+    texttokens = tokenizer.convert_ids_to_tokens(tokens)
+    readable_tokens = [
+        tokenizer.convert_tokens_to_string([token])
+        for token in texttokens
+]
+
     # Avoid division by zero
     if len(tokens) < 2:
         return {
@@ -78,33 +84,41 @@ def text_surprisal(text, model_id):
 
     return {
         "text": text,
-        "tokens": len(tokens),
+        "tokens": tokens,
+        "readable_tokens": readable_tokens,
+        "surprisal": surprisal_bits.tolist(),
         "total_surprisal": surprisal_bits.sum().item(),
         "surprisal_per_token": surprisal_bits.sum().item() / (len(tokens)-1),
     }
 
 
 if __name__ == "__main__":
+    model_id = "Qwen/Qwen3-0.6B-Base"
+
     text = "The cat sat on the car."
-    r = text_surprisal(text)
+    r = text_surprisal(text, model_id)
     print(r["text"])
-    print(f"tokens: {r["tokens"]}")
+    print(f"tokens: {len(r["tokens"])}")
     print(f"total surprisal: {r["total_surprisal"]}")
     print(f"Surprisal per token: {r["surprisal_per_token"]}")
     print("")
 
     text = "The cat sat on the mat."
-    r = text_surprisal(text)
+    r = text_surprisal(text, model_id)
     print(r["text"])
-    print(f"tokens: {r["tokens"]}")
+    print(f"tokens: {len(r["tokens"])}")
     print(f"total surprisal: {r["total_surprisal"]}")
     print(f"Surprisal per token: {r["surprisal_per_token"]}")
     print("")
 
     text = "The cat sat on the underworld."
-    r = text_surprisal(text)
+    r = text_surprisal(text, model_id)
     print(r["text"])
-    print(f"tokens: {r["tokens"]}")
+    print(f"tokens: {len(r["tokens"])}")
     print(f"total surprisal: {r["total_surprisal"]}")
     print(f"Surprisal per token: {r["surprisal_per_token"]}")
-    print("")
+
+    r["surprisal"].insert(0, 0.0)
+    print(r["surprisal"])
+    print(r["tokens"])
+    print(r["readable_tokens"])
