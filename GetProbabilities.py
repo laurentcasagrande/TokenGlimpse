@@ -35,39 +35,14 @@ def token_probabilities(text):
 
 def text_entropy(text):
     actual_probs = token_probabilities(text)
-    H = 0
-    
-    for i in actual_probs:
-        H += i * torch.log2(i)
 
-    return -H
+    H = -(actual_probs * actual_probs.log2()).sum()
+
+    return H
 
 def text_surprisal(text):
     actual_probs = token_probabilities(text)
-    S = 0
-    
-    for i in actual_probs:
-        S += torch.log2(i)
 
-    return -S
+    S = -actual_probs.log2().sum()    
 
-
-text = "The cat sat on the car."
-print(text)
-print(token_probabilities(text))
-print(f"Entropy: {text_entropy(text)}")
-print(f"Surprisal: {text_surprisal(text)}")
-print("")
-
-text = "The cat sat on the mat."
-print(text)
-print(token_probabilities(text))
-print(f"Entropy: {text_entropy(text)}")
-print(f"Surprisal: {text_surprisal(text)}")
-print("")
-
-text = "The cat sat on the underworld."
-print(text)
-print(token_probabilities(text))
-print(f"Entropy: {text_entropy(text)}")
-print(f"Surprisal: {text_surprisal(text)}")
+    return S
