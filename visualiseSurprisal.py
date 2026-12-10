@@ -2,6 +2,20 @@
 
 import streamlit as st
 import streamlit.components.v2 as components
+from text_surprisal import text_surprisal
+
+def toData(text):
+    model_id = "Qwen/Qwen3-0.6B-Base"
+
+    res = text_surprisal(text, model_id)
+    texts  = res["readable_tokens"]
+    values = res["surprisal"]
+
+    return texts, values
+
+
+
+
 
 st.set_page_config(page_title="Text analyser", layout="wide")
 
@@ -49,12 +63,6 @@ st.html("""
     </style>
 """)
 
-
-def toData(text):
-    texts  = ['The', ' cat', ' sat', ' on', ' the', ' underworld', '.']
-    values = [0.0, 13.320518493652344, 6.077388763427734, 0.5519503951072693, 0.5938399434089661, 22.798351287841797, 3.722985029220581]
-
-    return texts, values
 
 
 def analyse():
