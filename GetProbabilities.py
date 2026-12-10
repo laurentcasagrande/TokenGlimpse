@@ -29,17 +29,45 @@ def token_probabilities(text):
         # Get the probabilities of the actual tokens in the input text
         actual_probs = probs.gather(
             1, input_ids[0, 1:].unsqueeze(1)
-        ).squeeze(1)
+        )
 
-    return [
-        (tokenizer.decode([token]), probability.item())
-        for token, probability in zip(tokens, actual_probs)
-    ]
+    return actual_probs
+
+def text_entropy(text):
+    actual_probs = token_probabilities(text)
+    H = 0
+    
+    for i in actual_probs:
+        H += i * torch.log2(i)
+
+    return -H
+
+def text_surprisal(text):
+    actual_probs = token_probabilities(text)
+    S = 0
+    
+    for i in actual_probs:
+        S += torch.log2(i)
+
+    return -S
 
 
 text = "The cat sat on the car."
+print(text)
 print(token_probabilities(text))
+print(f"Entropy: {text_entropy(text)}")
+print(f"Surprisal: {text_surprisal(text)}")
+print("")
+
 text = "The cat sat on the mat."
+print(text)
 print(token_probabilities(text))
+print(f"Entropy: {text_entropy(text)}")
+print(f"Surprisal: {text_surprisal(text)}")
+print("")
+
 text = "The cat sat on the underworld."
+print(text)
 print(token_probabilities(text))
+print(f"Entropy: {text_entropy(text)}")
+print(f"Surprisal: {text_surprisal(text)}")
