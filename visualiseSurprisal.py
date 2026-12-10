@@ -39,6 +39,7 @@ st.html("""
             --link-color: light-dark(rgb(55, 105, 165), rgb(126, 177, 229));
             --link-hover: light-dark(rgb(42, 82, 128), rgb(158, 193, 219));
             --card-header: light-dark(rgb(230, 230, 230), rgb(39, 41, 42));
+            --highlight: light-dark(hsl(210 70% 75%), hsl(210 70% 35%));
         }
         
         body, main, header {
@@ -200,6 +201,10 @@ editor = components.component(
             border-radius: 2px; 
             cursor: pointer;
             background: light-dark(hsl(var(--token-hue) 45% 84%), hsl(var(--token-hue) 45% 26%));
+        }
+
+        .token.selected {
+            background: var(--highlight);
         }
 
         .token.selected::after {
