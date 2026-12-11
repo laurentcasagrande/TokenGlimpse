@@ -270,6 +270,7 @@ editor = components.component(
             const result = parentElement.querySelector('.result');
             const metric = parentElement.querySelector('#metric');
             const legend = parentElement.querySelector('.legend');
+            const hint = parentElement.querySelector('#hint');
 
             button.disabled = !input.value.trim();
 
