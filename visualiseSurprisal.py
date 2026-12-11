@@ -280,7 +280,7 @@ editor = components.component(
             },
             alternatives: {
                 inverted: false,
-                hint: "Shows the ten most likely token predictions and their probabilities. Tokens are coloured according to their actual prediction rank."
+                hint: "Shows the ten most likely token predictions and their probabilities. Tokens are coloured according to the log of their actual prediction rank."
             }
         };
 
@@ -340,8 +340,11 @@ editor = components.component(
                     const token = document.createElement('span');
                     const value = values[i];
 
-                    const ratio = high === low
-                        ? 0.5
+                const ratio = high === low
+                    ? 0.5
+                    : alternatives
+                        ? (Math.log(value) - Math.log(low)) /
+                        (Math.log(high) - Math.log(low))
                         : (value - low) / (high - low);
 
                     token.className = 'token';
