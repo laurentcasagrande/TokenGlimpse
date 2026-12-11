@@ -12,7 +12,7 @@ Click any token to inspect its details.
 Models are downloaded from Hugging Face on first use and run locally
 using your CPU or a CUDA-compatible GPU.
 
-![TokenGlimpse showing token surprisal](thumbnail.png)
+![TokenGlimpse showing token surprisal](thumbmail.png "example for token surprisal")
 
 ## Installation
 
