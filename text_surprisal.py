@@ -69,14 +69,21 @@ def text_surprisal(text, model_id):
         device=device,
     )
 
-    # Get the logits for all tokens
-    logits = model(input_ids, use_cache=False).logits[0, 1:]
+    # Get the logits for all tokens 
+    logits = model(input_ids, use_cache=False).logits[0, :-1]
 
     # Convert logits to log probabilities using softmax
     log_probs = torch.log_softmax(logits.float(), dim=-1)
 
+    # Convert logits to probabilities using softmax
+    probs = torch.softmax(logits.float(), dim=-1)
+
     # Get the probabilities of the actual tokens in the input text
     observed_log_probs = log_probs.gather(
+        1, input_ids[0, 1:].unsqueeze(1)
+    ).squeeze(1)
+
+    observed_probs = probs.gather(
         1, input_ids[0, 1:].unsqueeze(1)
     ).squeeze(1)
 
@@ -87,6 +94,7 @@ def text_surprisal(text, model_id):
         "text": text,
         "tokens": tokens,
         "readable_tokens": readable_tokens,
+        "probabilities": observed_probs.tolist(),
         "surprisal": surprisal_bits.tolist(),
         "total_surprisal": surprisal_bits.sum().item(),
         "surprisal_per_token": surprisal_bits.sum().item() / len(tokens),
@@ -95,14 +103,6 @@ def text_surprisal(text, model_id):
 
 if __name__ == "__main__":
     model_id = "Qwen/Qwen3-0.6B-Base"
-
-    text = "The cat sat on the car."
-    r = text_surprisal(text, model_id)
-    print(r["text"])
-    print(f"tokens: {len(r["tokens"])}")
-    print(f"total surprisal: {r["total_surprisal"]}")
-    print(f"Surprisal per token: {r["surprisal_per_token"]}")
-    print("")
 
     text = "The cat sat on the mat."
     r = text_surprisal(text, model_id)
@@ -119,7 +119,8 @@ if __name__ == "__main__":
     print(f"total surprisal: {r["total_surprisal"]}")
     print(f"Surprisal per token: {r["surprisal_per_token"]}")
 
-    r["surprisal"].insert(0, 0.0)
+
+    print(r["probabilities"])
     print(r["surprisal"])
     print(r["tokens"])
     print(r["readable_tokens"])
