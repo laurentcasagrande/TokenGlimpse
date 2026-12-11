@@ -40,7 +40,7 @@ def load_model(model_id):
     print("loaded model")
 
 @torch.inference_mode()
-def text_surprisal(text, model_id):
+def analyze_token_predictions(text, model_id):
 
     load_model(model_id)
 

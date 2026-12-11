@@ -2,12 +2,12 @@
 
 import streamlit as st
 import streamlit.components.v2 as components
-from text_surprisal import text_surprisal
+from token_analysis import analyze_token_predictions
 
 def toData(text):
     model_id = "Qwen/Qwen3-0.6B-Base"
 
-    res = text_surprisal(text, model_id)
+    res = analyze_token_predictions(text, model_id)
 
     return dict(
         texts=res["readable_tokens"],
