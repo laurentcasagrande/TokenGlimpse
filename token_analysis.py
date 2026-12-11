@@ -114,13 +114,15 @@ def analyze_token_predictions(text, model_id):
         "readable_tokens": readable_tokens,
         "probabilities": observed_probs.tolist(),
         "surprisal": surprisal_bits.tolist(),
-        "shannon entropy": entropy_bits.tolist(),
         "total surprisal": surprisal_bits.sum().item(),
         "surprisal per token": surprisal_bits.sum().item() / len(tokens),
+        "max surprisal": surprisal_bits.max().item(),
+        "surprisal std": surprisal_bits.std(unbiased=False).item(),
+        "shannon entropy": entropy_bits.tolist(),
+        "shannon entropy per token": entropy_bits.sum().item() / len(tokens),
         "ranks": observed_ranks.tolist(),
         "top 10 probabilities": top10_probs.tolist(),
         "top 10 text": readable_top10_tokens,
-        "surprisal std": surprisal_bits.std(unbiased=False).item()
     }
 
 
