@@ -12,3 +12,5 @@ python -m streamlit run app.py
 Enter text, choose a model, and click **Analyse**. Click a token to inspect its details.
 
 Models download from Hugging Face on first use and run locally on your CPU or CUDA GPU.
+
+![TokenGlimpse showing token surprisal](thumbmail.png)
