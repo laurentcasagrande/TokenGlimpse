@@ -120,6 +120,7 @@ def analyze_token_predictions(text, model_id):
         "ranks": observed_ranks.tolist(),
         "top 10 probabilities": top10_probs.tolist(),
         "top 10 text": readable_top10_tokens,
+        "surprisal std": surprisal_bits.std(unbiased=False).item()
     }
 
 
@@ -150,3 +151,4 @@ if __name__ == "__main__":
     print(r["readable_tokens"])
     print(r["top 10 probabilities"])
     print(r["top 10 text"])
+    print(r["surprisal std"])
