@@ -4,12 +4,12 @@ import streamlit as st
 import streamlit.components.v2 as components
 from token_analysis import analyze_token_predictions
 
-def toData(text):
-    model_id = "Qwen/Qwen3-0.6B-Base"
-
+def toData(text, model_id):
     res = analyze_token_predictions(text, model_id)
 
     return dict(
+        input_text=text,
+        model_id=model_id,
         texts=res["readable_tokens"],
         probabilities=res["probabilities"],
         surprisal=res["surprisal"],
@@ -74,7 +74,7 @@ st.html("""
 
 def analyse():
     request = st.session_state["editor"]["analyse"]
-    st.session_state.result = toData(request)
+    st.session_state.result = toData(request["text"], request["model_id"])
 
 
 page = st.container(key="page")
@@ -86,12 +86,19 @@ editor = components.component(
     html="""
         <div class="analyser">
 
-            <select id="metric">
-                <option value="probabilities">Probability</option>
-                <option value="surprisal">Surprisal</option>
-                <option value="entropy">Shannon entropy</option>
-                <option value="alternatives">Alternative token predictions</option>
-            </select>
+            <div class="selectors">
+                <select id="metric" aria-label="Metric">
+                    <option value="probabilities">Probability</option>
+                    <option value="surprisal">Surprisal</option>
+                    <option value="entropy">Shannon entropy</option>
+                    <option value="alternatives">Alternative token predictions</option>
+                </select>
+                <select id="model" aria-label="Model">
+                    <option value="Qwen/Qwen3-0.6B-Base">Qwen3 0.6B Base</option>
+                    <option value="openai-community/gpt2">GPT-2</option>
+                    <option value="LiquidAI/LFM3-1.7B">LFM3-1.7B</option>
+                </select>
+            </div>
 
             <textarea id="text" rows="7" placeholder="Type or paste a passage here…"></textarea>
             
@@ -108,6 +115,7 @@ editor = components.component(
             </div>
             
             <p id="hint"></p>
+            <p id="summary" aria-live="polite" hidden></p>
 
         <div class="result"></div>
 
@@ -126,17 +134,28 @@ editor = components.component(
             font-size: 1.2em; 
         }
 
+        .selectors {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
         select {
+            max-width: 100%;
             font: inherit;
             font-size: 0.9rem;
             color: var(--default-text);
             background: var(--fig-bg);
             border: 1px solid var(--card-border);
             border-radius: 10px;
-            outline: none;
             padding: 0.7rem 1rem;
             cursor: pointer;
-            margin-bottom: 18px;
+        }
+
+        select:focus-visible {
+            outline: 2px solid var(--link-color);
+            outline-offset: 2px;
         }
 
         textarea {
@@ -221,6 +240,11 @@ editor = components.component(
         color: var(--faded-text); 
         font-size: .85em; 
         }
+
+        #summary {
+            margin: 18px 0 0;
+            font-size: .9em;
+        }
         
         .result { 
         margin-top: 28px; 
@@ -278,6 +302,7 @@ editor = components.component(
             },
             surprisal: {
                 inverted: false,
+                summaryLabel: 'surprisal',
                 hint: String.raw`Measures how unexpected the actual token is according to the model. Calculated as \(S=-\log_2(p_t)\) and measured in bits.`
             },
             alternatives: {
@@ -286,6 +311,7 @@ editor = components.component(
             },
             entropy: {
                 inverted: false,
+                summaryLabel: 'Shannon entropy',
                 hint: String.raw`Measures the model's uncertainty about the next token given the preceding context. Calculated as \(H_t=-\sum_{i=1}^{|V|}p_{t,i}\log_2(p_{t,i})\) across the entire vocabulary and measured in bits.`
             },
         };
@@ -295,27 +321,47 @@ editor = components.component(
             const button = parentElement.querySelector('.analyse');
             const result = parentElement.querySelector('.result');
             const metric = parentElement.querySelector('#metric');
+            const model = parentElement.querySelector('#model');
             const legend = parentElement.querySelector('.legend');
             const hint = parentElement.querySelector('#hint');
+            const summary = parentElement.querySelector('#summary');
 
             button.disabled = !input.value.trim();
 
-            let valid = !!data;
+            let valid = !!data && data.model_id === model.value
+                && data.input_text === input.value;
 
-            input.oninput = () => {
-                valid = false;
+            function clearResults() {
                 result.innerHTML = '';
+                summary.textContent = '';
+                summary.hidden = true;
+            }
+
+            if (!valid) clearResults();
+
+            const invalidate = () => {
+                valid = false;
+                clearResults();
                 button.disabled = !input.value.trim();
             };
 
+            input.oninput = invalidate;
+            model.onchange = invalidate;
+
             button.onclick = () => {
                 valid = false;
-                result.innerHTML = '';
-                setTriggerValue('analyse', input.value);
+                clearResults();
+                setTriggerValue('analyse', {
+                    text: input.value,
+                    model_id: model.value,
+                });
             };
 
             function render() {
-                const { inverted, hint: description } = metrics[metric.value];
+                const { inverted, hint: description, summaryLabel } = metrics[metric.value];
+
+                summary.textContent = '';
+                summary.hidden = true;
 
                 legend.classList.toggle('inverted', inverted);
                 hint.textContent = description;
@@ -336,6 +382,14 @@ editor = components.component(
                 const values = alternatives
                     ? data.ranks
                     : data[metric.value];
+
+                if (summaryLabel && values.length > 0) {
+                    const total = values.reduce((sum, value) => sum + value, 0);
+                    const average = total / values.length;
+                    summary.textContent = `Average ${summaryLabel}: ${average.toFixed(2)} bits/token` +
+                        ` · Total ${summaryLabel}: ${total.toFixed(2)} bits`;
+                    summary.hidden = false;
+                }
 
                 const low = Math.min(...values);
                 const high = Math.max(...values);
