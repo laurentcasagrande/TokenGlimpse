@@ -8,10 +8,12 @@ def toData(text):
     model_id = "Qwen/Qwen3-0.6B-Base"
 
     res = text_surprisal(text, model_id)
-    texts  = res["readable_tokens"]
-    values = res["surprisal"]
 
-    return texts, values
+    return dict(
+        texts=res["readable_tokens"],
+        probabilities=res["probabilities"],
+        surprisal=res["surprisal"],
+    )
 
 
 
@@ -68,8 +70,7 @@ st.html("""
 
 def analyse():
     request = st.session_state["editor"]["analyse"]
-    texts, values = toData(request)
-    st.session_state.result = dict(texts=texts, values=values)
+    st.session_state.result = toData(request)
 
 
 page = st.container(key="page")
@@ -80,6 +81,11 @@ editor = components.component(
 
     html="""
         <div class="analyser">
+
+            <select id="metric">
+                <option value="probabilities">Probability</option>
+                <option value="surprisal">Surprisal</option>
+            </select>
 
             <textarea id="text" rows="7" placeholder="Type or paste a passage here…"></textarea>
             
@@ -108,7 +114,23 @@ editor = components.component(
             color: var(--default-text);
         }
 
-        label { display: block; margin-bottom: 10px; font-size: 1.2em; }
+        label { 
+            display: block; 
+            margin-bottom: 10px; 
+            font-size: 1.2em; 
+        }
+
+        select {
+            font: inherit;
+            font-size: 0.9rem;
+            color: var(--default-text);
+            background: var(--fig-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            outline: none;
+            padding: 0.7rem 1rem;
+            cursor: pointer;
+        }
 
         textarea {
             box-sizing: border-box; 
@@ -123,7 +145,13 @@ editor = components.component(
             border-radius: 2px;
         }
 
-        textarea::placeholder { color: var(--faded-text); opacity: 1; }
+        textarea::placeholder { 
+        color: var(--faded-text); opacity: 1; 
+        }
+
+        textarea:focus-visible {
+            outline: none;
+        }
 
         .controls {
             display: flex;
@@ -178,9 +206,9 @@ editor = components.component(
         }
 
         #hint { 
-        # margin: 14px 0 0; 
-        # color: var(--faded-text); 
-        # font-size: .85em; 
+        margin: 14px 0 0; 
+        color: var(--faded-text); 
+        font-size: .85em; 
         }
         
         .result { 
@@ -229,51 +257,75 @@ editor = components.component(
     """,
     
     js="""
+        const invertedMetrics = ['probabilities', 'b', 'c'];
+
         export default function ({ parentElement, data, setTriggerValue }) {
             const input = parentElement.querySelector('textarea');
             const button = parentElement.querySelector('.analyse');
             const result = parentElement.querySelector('.result');
+            const metric = parentElement.querySelector('#metric');
 
             button.disabled = !input.value.trim();
 
+            let valid = !!data;
+
             input.oninput = () => {
+                valid = false;
                 result.innerHTML = '';
                 button.disabled = !input.value.trim();
             };
 
             button.onclick = () => {
+                valid = false;
                 result.innerHTML = '';
                 setTriggerValue('analyse', input.value);
             };
 
-            if (!data) return; 
+            function render() {
+                if (!valid) return;
 
-            const { texts, values } = data;
+                const { texts } = data;
+                const values = data[metric.value];
 
-            const low = Math.min(...values);
-            const high = Math.max(...values);
+                const low = Math.min(...values);
+                const high = Math.max(...values);
 
-            result.innerHTML = '';
+                result.innerHTML = '';
 
-            texts.forEach((text, i) => {
-                const token = document.createElement('span');
-                const value = values[i];
+                texts.forEach((text, i) => {
+                    const token = document.createElement('span');
+                    const value = values[i];
 
-                const ratio = high === low ? 0.5 : (value - low) / (high - low);
+                    const ratio = high === low
+                        ? 0.5
+                        : (value - low) / (high - low);
 
-                token.className = 'token';
-                token.textContent = text;
-                token.dataset.value = value;
-                token.style.setProperty('--token-hue', 120 * (1 - ratio));
+                    token.className = 'token';
+                    token.textContent = text;
+                    token.dataset.value = value;
+                    
+                    let hue;
+                    if (invertedMetrics.includes(metric.value)) {
+                        hue = 120 * ratio;
+                    } else {
+                        hue = 120 * (1 - ratio);
+                    }
 
-                token.onclick = () => {
-                    const selected = result.querySelector('.selected');
-                    if (selected) selected.classList.remove('selected');
-                    if (selected !== token) token.classList.add('selected');
-                };
+                    token.style.setProperty('--token-hue', hue);
 
-                result.appendChild(token);
-            });
+                    token.onclick = () => {
+                        const selected = result.querySelector('.selected');
+                        if (selected) selected.classList.remove('selected');
+                        if (selected !== token) token.classList.add('selected');
+                    };
+
+                    result.appendChild(token);
+                });
+            }
+
+            metric.onchange = render;
+
+            render();
         }
 
     """,
