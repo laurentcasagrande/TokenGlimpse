@@ -130,6 +130,7 @@ editor = components.component(
             outline: none;
             padding: 0.7rem 1rem;
             cursor: pointer;
+            margin-bottom: 18px;
         }
 
         textarea {
@@ -174,6 +175,10 @@ editor = components.component(
                 light-dark(hsl(60 45% 84%), hsl(60 45% 26%)),
                 light-dark(hsl(0 45% 84%), hsl(0 45% 26%))
             );
+        }
+
+        .legend.inverted .legend-gradient {
+            transform: scaleX(-1);
         }
 
         .legend-labels {
@@ -264,6 +269,7 @@ editor = components.component(
             const button = parentElement.querySelector('.analyse');
             const result = parentElement.querySelector('.result');
             const metric = parentElement.querySelector('#metric');
+            const legend = parentElement.querySelector('.legend');
 
             button.disabled = !input.value.trim();
 
@@ -282,6 +288,10 @@ editor = components.component(
             };
 
             function render() {
+                const inverted = invertedMetrics.includes(metric.value);
+
+                legend.classList.toggle('inverted', inverted);
+
                 if (!valid) return;
 
                 const { texts } = data;
