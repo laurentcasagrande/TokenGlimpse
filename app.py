@@ -1,4 +1,4 @@
-"""Run with: streamlit run visualiseSurprisal.py"""
+"""Run with: streamlit run app.py"""
 
 import streamlit as st
 import streamlit.components.v2 as components
