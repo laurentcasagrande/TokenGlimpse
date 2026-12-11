@@ -52,8 +52,9 @@ def text_surprisal(text, model_id):
         for token in texttokens
 ]
 
-    # Avoid division by zero
-    if len(tokens) < 2:
+    # Avoid division by zero 
+    # old check from when the first token was not included in the surprisal calculation
+    if len(tokens) < 1:
         return {
             "text": text,
             "tokens": len(tokens),
@@ -88,7 +89,7 @@ def text_surprisal(text, model_id):
         "readable_tokens": readable_tokens,
         "surprisal": surprisal_bits.tolist(),
         "total_surprisal": surprisal_bits.sum().item(),
-        "surprisal_per_token": surprisal_bits.sum().item() / (len(tokens)-1),
+        "surprisal_per_token": surprisal_bits.sum().item() / len(tokens),
     }
 
 
