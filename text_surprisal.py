@@ -112,7 +112,7 @@ if __name__ == "__main__":
     print(f"Surprisal per token: {r["surprisal_per_token"]}")
     print("")
 
-    text = "The cat sat on the underworld."
+    text = "The cat sat on the LLM."
     r = text_surprisal(text, model_id)
     print(r["text"])
     print(f"tokens: {len(r["tokens"])}")
