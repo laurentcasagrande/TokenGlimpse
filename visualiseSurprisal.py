@@ -101,7 +101,7 @@ editor = components.component(
                 </div>
             </div>
             
-            <p id="hint">Click a highlighted word to see its value. Editing clears the highlights.</p>
+            <p id="hint"></p>
 
         <div class="result"></div>
 
@@ -261,8 +261,20 @@ editor = components.component(
 
     """,
     
-    js="""
-        const invertedMetrics = ['probabilities', 'b', 'c'];
+    js=r"""
+        import renderMathInElement from "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.mjs";
+
+
+        const metrics = {
+            probabilities: {
+                inverted: true,
+                hint: String.raw`Measures how likely(\(p_t\)) the model considers the actual token given the preceding context. Expressed as a percentage.`
+            },
+            surprisal: {
+                inverted: false,
+                hint: String.raw`Measures how unexpected the actual token is according to the model. Calculated as \(S=-\log_2(p_t)\) and measured in bits.`
+            }
+        };
 
         export default function ({ parentElement, data, setTriggerValue }) {
             const input = parentElement.querySelector('textarea');
@@ -289,9 +301,18 @@ editor = components.component(
             };
 
             function render() {
-                const inverted = invertedMetrics.includes(metric.value);
+                const { inverted, hint: description } = metrics[metric.value];
 
                 legend.classList.toggle('inverted', inverted);
+                hint.textContent = description;
+
+                renderMathInElement(hint, {
+                    delimiters: [
+                        { left: "\\(", right: "\\)", display: false }
+                    ],
+                    output: "mathml",
+                    throwOnError: false
+                });
 
                 if (!valid) return;
 
@@ -315,12 +336,7 @@ editor = components.component(
                     token.textContent = text;
                     token.dataset.value = value;
                     
-                    let hue;
-                    if (invertedMetrics.includes(metric.value)) {
-                        hue = 120 * ratio;
-                    } else {
-                        hue = 120 * (1 - ratio);
-                    }
+                    const hue = 120 * (inverted ? ratio : 1 - ratio);
 
                     token.style.setProperty('--token-hue', hue);
 
