@@ -46,11 +46,12 @@ def text_surprisal(text, model_id):
 
     tokens = tokenizer.encode(text, add_special_tokens=False)
 
+    # convert token ids to text
     texttokens = tokenizer.convert_ids_to_tokens(tokens)
     readable_tokens = [
         tokenizer.convert_tokens_to_string([token])
         for token in texttokens
-]
+    ]
 
     # Avoid division by zero 
     # old check from when the first token was not included in the surprisal calculation
@@ -78,6 +79,30 @@ def text_surprisal(text, model_id):
     # Convert logits to probabilities using softmax
     probs = torch.softmax(logits.float(), dim=-1)
 
+    # get top 10 tokens and their logits
+    top10_logits, top10_tokens = torch.topk(logits, k=10, dim=-1)
+
+    # convert top 10 predictions for each token to text
+    readable_top10_tokens = []
+    for pos in top10_tokens:
+        top10_texttokens = tokenizer.convert_ids_to_tokens(pos)
+        
+        readable_top10_tokens.append([
+        tokenizer.convert_tokens_to_string([token])
+        for token in top10_texttokens
+    ])
+
+    # Get probabilities for the top 10 tokens at each position
+    top10_probs = torch.gather(probs, dim=-1, index=top10_tokens)
+
+    # Get the logits of the actual tokens
+    observed_logits = logits.gather(
+        1, input_ids[0, 1:].unsqueeze(1)
+    )
+
+    # Calculate the rank of each actual token
+    observed_ranks = (logits > observed_logits).sum(dim=-1) + 1
+
     # Get the probabilities of the actual tokens in the input text
     observed_log_probs = log_probs.gather(
         1, input_ids[0, 1:].unsqueeze(1)
@@ -98,6 +123,9 @@ def text_surprisal(text, model_id):
         "surprisal": surprisal_bits.tolist(),
         "total_surprisal": surprisal_bits.sum().item(),
         "surprisal_per_token": surprisal_bits.sum().item() / len(tokens),
+        "ranks": observed_ranks,
+        "top 10 probabilities": top10_probs.tolist(),
+        "top 10 text": readable_top10_tokens,
     }
 
 
@@ -106,6 +134,7 @@ if __name__ == "__main__":
 
     text = "The cat sat on the mat."
     r = text_surprisal(text, model_id)
+    print(r)
     print(r["text"])
     print(f"tokens: {len(r["tokens"])}")
     print(f"total surprisal: {r["total_surprisal"]}")
@@ -124,3 +153,4 @@ if __name__ == "__main__":
     print(r["surprisal"])
     print(r["tokens"])
     print(r["readable_tokens"])
+    print(r["ranks"])
