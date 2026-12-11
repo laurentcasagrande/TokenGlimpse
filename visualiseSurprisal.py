@@ -13,6 +13,7 @@ def toData(text):
         texts=res["readable_tokens"],
         probabilities=res["probabilities"],
         surprisal=res["surprisal"],
+        entropy=res["shannon entropy"],
         ranks=res["ranks"],
         top10_probabilities=res["top 10 probabilities"],
         top10_text=res["top 10 text"],
@@ -88,6 +89,7 @@ editor = components.component(
             <select id="metric">
                 <option value="probabilities">Probability</option>
                 <option value="surprisal">Surprisal</option>
+                <option value="entropy">Shannon entropy</option>
                 <option value="alternatives">Alternative token predictions</option>
             </select>
 
@@ -281,7 +283,11 @@ editor = components.component(
             alternatives: {
                 inverted: false,
                 hint: "Shows the ten most likely token predictions and their probabilities. Tokens are coloured according to the log of their actual prediction rank."
-            }
+            },
+            entropy: {
+                inverted: false,
+                hint: String.raw`Measures the model's uncertainty about the next token given the preceding context. Calculated as \(H_t=-\sum_{i=1}^{|V|}p_{t,i}\log_2(p_{t,i})\) across the entire vocabulary and measured in bits.`
+            },
         };
 
         export default function ({ parentElement, data, setTriggerValue }) {

@@ -53,16 +53,6 @@ def analyze_token_predictions(text, model_id):
         for token in texttokens
     ]
 
-    # Avoid division by zero 
-    # old check from when the first token was not included in the surprisal calculation
-    if len(tokens) < 1:
-        return {
-            "text": text,
-            "tokens": len(tokens),
-            "total_surprisal": 0.0,
-            "surprisal_per_token": 0.0,
-        }
-
     # Add a special context token so that the model can also assign a probability to the first token
     input_ids = torch.tensor(
         [[tokenizer.eos_token_id] +tokens],
@@ -73,11 +63,14 @@ def analyze_token_predictions(text, model_id):
     # Get the logits for all tokens 
     logits = model(input_ids, use_cache=False).logits[0, :-1]
 
-    # Convert logits to log probabilities using softmax
+    # Convert logits to log probabilities using log softmax
     log_probs = torch.log_softmax(logits.float(), dim=-1)
 
     # Convert logits to probabilities using softmax
     probs = torch.softmax(logits.float(), dim=-1)
+
+    # Calculate Shannon entropy for each token position in bits
+    entropy_bits = -(probs * log_probs).sum(dim=-1) / math.log(2)
 
     # get top 10 tokens and their logits
     top10_logits, top10_tokens = torch.topk(logits, k=10, dim=-1)
@@ -121,8 +114,9 @@ def analyze_token_predictions(text, model_id):
         "readable_tokens": readable_tokens,
         "probabilities": observed_probs.tolist(),
         "surprisal": surprisal_bits.tolist(),
-        "total_surprisal": surprisal_bits.sum().item(),
-        "surprisal_per_token": surprisal_bits.sum().item() / len(tokens),
+        "shannon entropy": entropy_bits.tolist(),
+        "total surprisal": surprisal_bits.sum().item(),
+        "surprisal per token": surprisal_bits.sum().item() / len(tokens),
         "ranks": observed_ranks.tolist(),
         "top 10 probabilities": top10_probs.tolist(),
         "top 10 text": readable_top10_tokens,
@@ -137,20 +131,21 @@ if __name__ == "__main__":
     print(r)
     print(r["text"])
     print(f"tokens: {len(r["tokens"])}")
-    print(f"total surprisal: {r["total_surprisal"]}")
-    print(f"Surprisal per token: {r["surprisal_per_token"]}")
+    print(f"total surprisal: {r["total surprisal"]}")
+    print(f"Surprisal per token: {r["surprisal per token"]}")
     print("")
 
     text = "The cat sat on the LLM."
     r = analyze_token_predictions(text, model_id)
     print(r["text"])
     print(f"tokens: {len(r["tokens"])}")
-    print(f"total surprisal: {r["total_surprisal"]}")
-    print(f"Surprisal per token: {r["surprisal_per_token"]}")
+    print(f"total surprisal: {r["total surprisal"]}")
+    print(f"Surprisal per token: {r["surprisal per token"]}")
 
 
     print(r["probabilities"])
     print(r["surprisal"])
+    print(r["shannon entropy"])
     print(r["tokens"])
     print(r["readable_tokens"])
     print(r["top 10 probabilities"])
