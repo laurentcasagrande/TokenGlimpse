@@ -13,6 +13,9 @@ def toData(text):
         texts=res["readable_tokens"],
         probabilities=res["probabilities"],
         surprisal=res["surprisal"],
+        ranks=res["ranks"],
+        top10_probabilities=res["top 10 probabilities"],
+        top10_text=res["top 10 text"],
     )
 
 
@@ -85,6 +88,7 @@ editor = components.component(
             <select id="metric">
                 <option value="probabilities">Probability</option>
                 <option value="surprisal">Surprisal</option>
+                <option value="alternatives">Alternative token predictions</option>
             </select>
 
             <textarea id="text" rows="7" placeholder="Type or paste a passage here…"></textarea>
@@ -241,7 +245,7 @@ editor = components.component(
         }
 
         .token.selected::after {
-            content: "value: " attr(data-value);
+            content: attr(data-value);
             position: absolute; 
             bottom: 100%; left: 0; 
             z-index: 1;
@@ -249,7 +253,7 @@ editor = components.component(
             background: var(--default-text); 
             color: var(--bg-color);
             border-radius: 2px; 
-            white-space: nowrap; 
+            white-space: pre;
             font-size: 16px;
         }
 
@@ -273,6 +277,10 @@ editor = components.component(
             surprisal: {
                 inverted: false,
                 hint: String.raw`Measures how unexpected the actual token is according to the model. Calculated as \(S=-\log_2(p_t)\) and measured in bits.`
+            },
+            alternatives: {
+                inverted: false,
+                hint: "Shows the ten most likely token predictions and their probabilities. Tokens are coloured according to their actual prediction rank."
             }
         };
 
@@ -317,7 +325,11 @@ editor = components.component(
                 if (!valid) return;
 
                 const { texts } = data;
-                const values = data[metric.value];
+                const alternatives = metric.value === 'alternatives';
+
+                const values = alternatives
+                    ? data.ranks
+                    : data[metric.value];
 
                 const low = Math.min(...values);
                 const high = Math.max(...values);
@@ -334,7 +346,19 @@ editor = components.component(
 
                     token.className = 'token';
                     token.textContent = text;
-                    token.dataset.value = value;
+                    
+                    if (alternatives) {
+                        token.dataset.value = `Actual rank: ${value}\n\n` +
+                            data.top10_text[i]
+                                .map((prediction, j) => {
+                                    const probability = data.top10_probabilities[i][j];
+
+                                    return `${j + 1}. ${JSON.stringify(prediction)}: ${(probability * 100).toFixed(2)}%`;
+                                })
+                                .join('\n');
+                    } else {
+                        token.dataset.value = `value: ${value}`;
+                    }
                     
                     const hue = 120 * (inverted ? ratio : 1 - ratio);
 

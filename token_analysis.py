@@ -123,7 +123,7 @@ def analyze_token_predictions(text, model_id):
         "surprisal": surprisal_bits.tolist(),
         "total_surprisal": surprisal_bits.sum().item(),
         "surprisal_per_token": surprisal_bits.sum().item() / len(tokens),
-        "ranks": observed_ranks,
+        "ranks": observed_ranks.tolist(),
         "top 10 probabilities": top10_probs.tolist(),
         "top 10 text": readable_top10_tokens,
     }
@@ -133,7 +133,7 @@ if __name__ == "__main__":
     model_id = "Qwen/Qwen3-0.6B-Base"
 
     text = "The cat sat on the mat."
-    r = text_surprisal(text, model_id)
+    r = analyze_token_predictions(text, model_id)
     print(r)
     print(r["text"])
     print(f"tokens: {len(r["tokens"])}")
@@ -142,7 +142,7 @@ if __name__ == "__main__":
     print("")
 
     text = "The cat sat on the LLM."
-    r = text_surprisal(text, model_id)
+    r = analyze_token_predictions(text, model_id)
     print(r["text"])
     print(f"tokens: {len(r["tokens"])}")
     print(f"total surprisal: {r["total_surprisal"]}")
@@ -153,4 +153,5 @@ if __name__ == "__main__":
     print(r["surprisal"])
     print(r["tokens"])
     print(r["readable_tokens"])
-    print(r["ranks"])
+    print(r["top 10 probabilities"])
+    print(r["top 10 text"])
