@@ -1,10 +1,10 @@
 # TokenGlimpse
 
 Explore language model predictions token by token in an interactive
-Streamlit app. View token probabilities, surprisal, Shannon entropy,
+Streamlit app. View token probabilities, surprisal, Shannon entropy, excess surprisal
 and the ten most likely alternative tokens.
 
-This repository accompanies a blog post on [casagrande.de](https://casagrande.de).
+This repository accompanies a future blog post on [casagrande.de](https://casagrande.de).
 
 Enter text, choose a model, and click **Analyse**.
 Click any token to inspect its details.

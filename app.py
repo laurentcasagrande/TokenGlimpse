@@ -14,6 +14,7 @@ def toData(text, model_id):
         probabilities=res["probabilities"],
         surprisal=res["surprisal"],
         entropy=res["shannon entropy"],
+        excess_surprisal=res["excess surprisal"],
         ranks=res["ranks"],
         top10_probabilities=res["top 10 probabilities"],
         top10_text=res["top 10 text"],
@@ -91,6 +92,7 @@ editor = components.component(
                     <option value="probabilities">Probability</option>
                     <option value="surprisal">Surprisal</option>
                     <option value="entropy">Shannon entropy</option>
+                    <option value="excess_surprisal">Excess surprisal</option>
                     <option value="alternatives">Alternative token predictions</option>
                 </select>
                 <select id="model" aria-label="Model">
@@ -313,6 +315,11 @@ editor = components.component(
                 inverted: false,
                 summaryLabel: 'Shannon entropy',
                 hint: String.raw`Measures the model's uncertainty about the next token given the preceding context. Calculated as \(H_t=-\sum_{i=1}^{|V|}p_{t,i}\log_2(p_{t,i})\) across the entire vocabulary and measured in bits.`
+            },
+            excess_surprisal: {
+                inverted: false,
+                summaryLabel: 'Excess surprisal',
+                hint: String.raw`Measures how much more or less surprising the observed token is than expected under the model's predicted distribution. Calculated as \(\Delta I_t=-\log_2(p_t)-H_t\) and measured in bits. Positive values indicate greater-than-expected surprisal, negative values indicate lower-than-expected surprisal, and zero indicates that surprisal equals Shannon entropy.`
             },
         };
 

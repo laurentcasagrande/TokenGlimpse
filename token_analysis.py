@@ -2,8 +2,6 @@ import torch
 from transformers import AutoTokenizer, AutoModelForCausalLM
 import math
 
-model_id = "Qwen/Qwen3-0.6B-Base"
-
 device = "cuda" if torch.cuda.is_available() else "cpu"
 print(f"Using device: {device}")
 
@@ -108,21 +106,37 @@ def analyze_token_predictions(text, model_id):
     # change base of log from e to 2 to get surprisal in bits
     surprisal_bits = -observed_log_probs / math.log(2)
 
+    # Calculate excess surprisal in bits
+    excess_surprisal_bits = surprisal_bits - entropy_bits
+
     return {
         "text": text,
         "tokens": tokens,
         "readable_tokens": readable_tokens,
         "probabilities": observed_probs.tolist(),
-        "surprisal": surprisal_bits.tolist(),
-        "total surprisal": surprisal_bits.sum().item(),
-        "surprisal per token": surprisal_bits.sum().item() / len(tokens),
-        "max surprisal": surprisal_bits.max().item(),
-        "surprisal std": surprisal_bits.std(unbiased=False).item(),
-        "shannon entropy": entropy_bits.tolist(),
-        "shannon entropy per token": entropy_bits.sum().item() / len(tokens),
+
         "ranks": observed_ranks.tolist(),
         "top 10 probabilities": top10_probs.tolist(),
         "top 10 text": readable_top10_tokens,
+
+        "surprisal": surprisal_bits.tolist(),
+        "total surprisal": surprisal_bits.sum().item(),
+        "surprisal per token": surprisal_bits.mean().item(),
+        "max surprisal": surprisal_bits.max().item(),
+        "surprisal std": surprisal_bits.std(unbiased=False).item(),
+
+
+        "shannon entropy": entropy_bits.tolist(),
+        "total shannon entropy": entropy_bits.sum().item(),
+        "shannon entropy per token": entropy_bits.mean().item(),
+        "max shannon entropy": entropy_bits.max().item(),
+        "shannon entropy std": entropy_bits.std(unbiased=False).item(),
+
+        "excess surprisal": excess_surprisal_bits.tolist(),
+        "total excess surprisal": excess_surprisal_bits.sum().item(),
+        "excess surprisal per token": excess_surprisal_bits.mean().item(),
+        "max excess surprisal": excess_surprisal_bits.max().item(),
+        "excess surprisal std": excess_surprisal_bits.std(unbiased=False).item(),
     }
 
 
