@@ -112,6 +112,7 @@ def analyze_token_predictions(text, model_id):
     return {
         "text": text,
         "tokens": tokens,
+        "token count": len(tokens),
         "readable_tokens": readable_tokens,
         "probabilities": observed_probs.tolist(),
 
